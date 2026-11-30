@@ -72,7 +72,7 @@ Details and tradeoffs live in the [ADRs](docs/adr/).
 
 ## Security and compliance model
 
-See [docs/security-compliance.md](docs/security-compliance.md).
+See [docs/security-compliance.md](docs/security-compliance.md), and [docs/landing-zone-alignment.md](docs/landing-zone-alignment.md) for a review against the Azure AI Landing Zone design checklist.
 
 ## Evaluation approach
 
