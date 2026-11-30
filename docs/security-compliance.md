@@ -16,6 +16,8 @@ The reference build uses public endpoints protected by Entra auth. A production 
 - Private endpoints for Storage, AI Search (Basic or above), Cosmos DB, Foundry, Document Intelligence and Key Vault, with public network access disabled.
 - API Management in internal mode.
 
+The target network design and the order to enable it are in [ADR 0008](adr/0008-network-isolation.md).
+
 ## Mapping to HIPAA and 42 CFR Part 2 style controls
 
 | Control area | Real deployment requirement | How this design addresses it |
