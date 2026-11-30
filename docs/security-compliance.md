@@ -34,4 +34,4 @@ The reference build uses public endpoints protected by Entra auth. A production 
 - Human in the loop by design: nothing is final until a person approves it.
 - The AI never makes clinical, eligibility, risk level or level of care decisions. A deterministic rule flags such wording.
 - Model deployments use Foundry content filters and prompt shields.
-- Groundedness and citation coverage evaluations run in CI as a quality gate.
+- Every deploy is gated on the extraction recall eval (`evals/extraction_recall.py`). Citation coverage and citation validity are checked by deterministic rules on every draft at run time, and the supervisor sees the result before approving. Groundedness and QA-judge evals with human-labeled examples are a production next step.

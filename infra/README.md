@@ -15,6 +15,9 @@
 | `apim.bicep` | API Management AI gateway for model calls (only when `DEPLOY_APIM=true`) | Developer |
 | `keyvault.bicep` | Key Vault with RBAC | Standard |
 | `budget.bicep` | Monthly budget alert (only if `BUDGET_ALERT_EMAIL` is set) | |
+| `diagnostics.bicep` | Resource logs from Foundry, Document Intelligence, Search, Cosmos DB, Key Vault and Blob Storage to Log Analytics | |
+| `alerts.bicep` | Email action group, alerts for web app 5xx errors and model throttling (only if `BUDGET_ALERT_EMAIL` is set) | |
+| `policy.bicep` | Built-in Azure Policy assignments on the resource group, audit mode (`DEPLOY_POLICIES=false` to skip) | |
 
 
 ## Provision
@@ -24,6 +27,7 @@ azd env new caa-dev
 azd env set AZURE_LOCATION eastus2
 azd env set BUDGET_ALERT_EMAIL you@example.com   # optional
 azd env set AZURE_SEARCH_LOCATION centralus      # optional: Free Search capacity is often full in busy regions
+azd env set RESOURCE_OWNER my-team               # optional: owner tag on every resource
 azd provision
 azd env get-values
 ```
@@ -85,4 +89,13 @@ One-time setup:
 ./scripts/github_oidc.sh
 ```
 
-In production, scope the GitHub identity to the resource group instead of the subscription, and give it only the data roles the eval needs.
+The script gives the GitHub identity Reader on the subscription and Contributor on the environment's resource group only, (landing zone check I-R1) instead of azd's default of Contributor and User Access Administrator on the whole subscription. Run it again on an existing setup to remove the broad roles. In production, also give the eval its own identity with read-only data roles, separate from the one that deploys.
+
+## Governance and operations
+
+These close gaps found by comparing the build with the Azure AI Landing Zone design checklist (check IDs in brackets).
+
+- **Azure Policy, audit mode (G-R1, G-R5).** `policy.bicep` assigns built-in definitions to the resource group. Audit never blocks a deploy and costs nothing. Expect keyless auth, the RBAC vault, resource logs and approved models to be compliant, and public network access plus the second Search region to be non-compliant on purpose: the reference build uses public endpoints with Entra auth to stay within a trial budget. Results appear under Policy > Compliance, filtered by the resource group, after the next compliance scan (up to 24 hours; `az policy state trigger-scan --resource-group rg-<env>` starts one).
+- **Resource logs (M-R4).** `diagnostics.bicep` sends the `allLogs` group of each data and AI service to Log Analytics. Platform metrics are not copied, since they are already free in Azure Monitor. Model request logs hold caller, deployment, status and token counts, not prompt text.
+- **Alerts (M-R2).** Two metric alerts email the budget address: more than 5 server errors from the web app in 15 minutes, and more than 10 throttled (429) model requests in 15 minutes. About $0.10 a month each.
+- **Tags.** Every resource carries `azd-env-name`, `project`, `data-classification` and, if `RESOURCE_OWNER` is set, `owner`.

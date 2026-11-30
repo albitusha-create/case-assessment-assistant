@@ -20,8 +20,14 @@ param ciPrincipalId string = ''
 @description('Region for AI Search. Free tier capacity runs out in busy regions, so it can differ from the main region; the extra latency is a few milliseconds.')
 param searchLocation string = ''
 
-@description('Email for the monthly budget alert. Leave empty to skip the budget.')
+@description('Email for the monthly budget alert and the health alerts. Leave empty to skip both.')
 param budgetAlertEmail string = ''
+
+@description('Owner tag on every resource, for example a team alias. Optional.')
+param owner string = ''
+
+@description('Assign built-in Azure Policy definitions to the resource group in audit mode. Free; reports only.')
+param deployPolicies bool = true
 
 @description('Monthly budget in USD for the resource group.')
 param budgetAmount int = 20
@@ -50,7 +56,12 @@ param apimTokensPerMinute int = 20000
 param webAppExists bool = false
 
 var searchRegion = empty(searchLocation) ? location : searchLocation
-var tags = { 'azd-env-name': environmentName, project: 'case-assessment-assistant' }
+// Tags follow the Cloud Adoption Framework minimum: workload, environment,
+// owner and data classification, so cost and policy reports can group by them.
+var tags = union(
+  { 'azd-env-name': environmentName, project: 'case-assessment-assistant', 'data-classification': 'synthetic' },
+  empty(owner) ? {} : { owner: owner }
+)
 var token = toLower(uniqueString(subscription().id, environmentName, location))
 
 // The deployer gets the same data roles as the app, but as a User principal.
@@ -176,6 +187,37 @@ module web 'modules/containerapp.bicep' = {
     appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
     authClientId: authClientId
     exists: webAppExists
+  }
+}
+
+module diagnostics 'modules/diagnostics.bicep' = {
+  scope: rg
+  name: 'diagnostics'
+  params: {
+    logAnalyticsId: monitoring.outputs.logAnalyticsId
+    foundryName: 'aif-caa-${token}'
+    docIntelName: 'di-caa-${token}'
+    searchName: 'srch-caa-${token}'
+    cosmosName: 'cosmos-caa-${token}'
+    keyVaultName: 'kv-caa-${token}'
+    storageName: 'stcaa${token}'
+  }
+  dependsOn: [ foundry, docintel, search, cosmos, keyvault, storage ]
+}
+
+module policy 'modules/policy.bicep' = if (deployPolicies) {
+  scope: rg
+  name: 'policy'
+}
+
+module alerts 'modules/alerts.bicep' = if (!empty(budgetAlertEmail)) {
+  scope: rg
+  name: 'alerts'
+  params: {
+    tags: tags
+    contactEmail: budgetAlertEmail
+    webAppName: web.outputs.appName
+    foundryName: 'aif-caa-${token}'
   }
 }
 

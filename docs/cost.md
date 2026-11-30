@@ -7,7 +7,9 @@ Estimates in USD per month if left running all month, November 2026 list prices.
 | API Management | Developer | ~48 (approximate) | Billed hourly (~$0.07); deploy only for demo hours |
 | Container Registry | Basic | ~5 (approximate) | |
 | Foundry models | Mini chat model, `text-embedding-3-small` | 2 to 10 | Pay per token |
-| Log Analytics, App Insights | Pay as you go | 0 to 3 | Low ingestion |
+| Log Analytics, App Insights | Pay as you go | 0 to 3 | Low ingestion, including resource logs from the data and AI services |
+| Azure Monitor metric alerts | 2 rules | ~0.20 | Only if `BUDGET_ALERT_EMAIL` is set |
+| Azure Policy | Audit assignments | 0 | Built-in definitions are free |
 | Storage, Key Vault | Standard | under 1 | |
 | Container Apps | Consumption | 0 | Free grant: 180,000 vCPU-seconds, 360,000 GiB-seconds, 2M requests |
 | AI Search | Free | 0 | Basic is ~74 (approximate) if needed |
